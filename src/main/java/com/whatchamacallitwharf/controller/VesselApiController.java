@@ -8,8 +8,7 @@ import com.whatchamacallitwharf.service.VesselService;
 // TODO
 // implement this, just plugging it in right now for the future
 // Spring API path is not fully wireable yet if/when you run it through Spring context.
-// VesselApiController.java:10 is a Spring bean, but VesselService.java:9 is not annotated as a Spring bean, 
-// and DAO impl is manually created in PlayDAOMain.java:23.
+// VesselApiController.java is a Spring bean, but VesselService.java is not annotated as a Spring bean, 
 
 // Impact: REST controller construction can fail at runtime in Spring mode unless you add bean 
 // configuration/annotations.
@@ -35,7 +34,7 @@ public class VesselApiController {
 }
 
 
-// he Web API UI (using a framework like Spring Boot)
+// The Web API UI (using a framework like Spring Boot)
 // If you switch to an API, you use the exact same service, but expose it via HTTP.
 
 

@@ -73,30 +73,41 @@ public class ConsoleUi {
 
     private void addVessel() {
         String name = "";
+        double price = 0.0;
         String type = "";
+        String material = "";
         String color = "";
         String pattern = "";
-        String material = "";
         int capacity = 0;
         boolean dishwasherSafe = false;
+        String sku = null;
 
+        System.out.print("Do you have the sku?");
+        if (readYesOrNo()) {
+            System.out.print("Enter sku: ");
+            sku = readSkuLikeText();
+        }
         System.out.print("Enter vessel name: ");
         name = readNameLikeText();
         System.out.print("Enter vessel type: ");
         type = readFreeText();
-        System.out.print("Enter vessel color: ");
-        color = readFreeText();
-        System.out.print("Enter vessel pattern: ");
-        pattern = readFreeText();
         System.out.print("Enter vessel material: ");
         material = readFreeText();
-        System.out.print("Enter vessel capacity in ounces: ");
+        System.out.print("Enter vessel primary color: ");
+        color = readFreeText();
+        System.out.print("Enter vessel primary pattern: ");
+        pattern = readFreeText();
+        System.out.print("Enter vessel capacity: ");
         capacity = readPositiveInt("capacity");
         System.out.print("Is vessel dishwasher safe?: ");
         dishwasherSafe = readYesOrNo();
+        System.out.print("Enter price: ");
+        price = readPositiveDouble("price");
 
-        System.out.println("Your vessel will be -> " + name + " : " + type + " : " + color + " : " + pattern + " : " + material + " : " + capacity + " : " + dishwasherSafe);
-        vesselService.addVessel(new Vessel(name, type, color, pattern, material, capacity, dishwasherSafe));
+        String displaySku = (sku == null || sku.trim().isEmpty()) ? "no-sku" : sku;
+
+        System.out.println("Your vessel will be -> " + name + " : " + type + " : " + material + " : " + color + " : " + pattern + " : "  + capacity + " : " + dishwasherSafe + " : $" + price + " : " + displaySku);
+        vesselService.addVessel(new Vessel(sku, name, price, type, material, color, pattern, capacity, dishwasherSafe));
     }
 
     private void displayVessel() {
@@ -159,7 +170,6 @@ private int readMenuChoice(int min, int max) {
     }
 }
 
-
     private int readPositiveInt(String fieldName) {
         while (true) {
             if (!scanner.hasNextInt()) {
@@ -180,6 +190,25 @@ private int readMenuChoice(int min, int max) {
     }
 
 
+    private double readPositiveDouble(String fieldName) {
+        while (true) {
+            if (!scanner.hasNextDouble()) {
+                System.out.println("Invalid input! " + fieldName + " must be a number.");
+                scanner.nextLine();
+                System.out.print("Enter " + fieldName + ": ");
+                continue;
+            }
+            double value = scanner.nextDouble();
+            scanner.nextLine();
+            if (value < 0) {
+                System.out.println(fieldName + " must be non-negative.");
+                System.out.print("Enter " + fieldName + ": ");
+                continue;
+            }
+            return value;
+        }
+    }
+
     private String readNameLikeText() {
 
         String userInput = "";
@@ -198,6 +227,34 @@ private int readMenuChoice(int min, int max) {
                 // Error Check 2: Check if it contains only letters (no digits or symbols)
                 if (!userInput.matches("[a-zA-Z\\s]+")) {
                     System.out.println("Error: Name can only contain letters and spaces. Please try again:");
+                    continue;
+                }
+
+                // All checks passed
+                isValid = true;
+            }
+        }
+        return userInput;
+    }
+
+    private String readSkuLikeText() {
+
+        String userInput = "";
+        boolean isValid = false;
+
+        while (!isValid) {
+            if (scanner.hasNextLine()) {
+                userInput = scanner.nextLine().trim();
+
+                // Error Check 1: Check if the string is empty
+                if (userInput.isEmpty()) {
+                    System.out.println("Error: Input cannot be empty. Please try again:");
+                    continue;
+                }
+
+                // Error Check 2: Check if it contains only letters (no digits or symbols)
+                if (!userInput.matches("^[a-zA-Z]{2}\\d+$")) {
+                    System.out.println("Error: Sku must start with 2 letters followed by numbers. Please try again:");
                     continue;
                 }
 

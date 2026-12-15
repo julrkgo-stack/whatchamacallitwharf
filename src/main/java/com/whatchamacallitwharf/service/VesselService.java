@@ -42,11 +42,17 @@ public class VesselService {
         if (isBlank(vessel.getColor())) {
             throw new IllegalArgumentException("vessel color is required");
         }
+        if (isBlank(vessel.getPattern())) {
+            throw new IllegalArgumentException("vessel pattern is required");
+        }
         if (isBlank(vessel.getMaterial())) {
             throw new IllegalArgumentException("vessel material is required");
         }
         if (vessel.getCapacity() <= 0) {
             throw new IllegalArgumentException("capacity must be greater than 0");
+        }
+        if (vessel.getPrice() < 0) {
+            throw new IllegalArgumentException("price must be non-negative");
         }
     }
 
@@ -56,12 +62,3 @@ public class VesselService {
 
 
 }
-
-
-
-
-// The Service Layer is the secret to changing UIs. It holds your business logic (e.g., validation, calculations, transactions). 
-// The UI layer will only interact with this service.
-
-// 4. Calling Code / Business Logic
-// UserService.java    # Coordinates transactions and calls DAOs

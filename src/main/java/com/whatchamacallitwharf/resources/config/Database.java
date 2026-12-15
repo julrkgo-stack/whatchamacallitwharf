@@ -22,19 +22,21 @@ public final class Database {
         }
     }
 
-    // this is designed to recreate the table on every launch of myLittleDAOProj at this point
-    // myLittleDAOProj is for learning and demonstrations
+    // whatchamacallitwharf is for learning and demonstrations
+    // demo mode: table is recreated on every launch
     public static void initializeDatabase() {
         String dropSQL = "DROP TABLE IF EXISTS vessel";
         String createSQL = ""
                 + "CREATE TABLE vessel ("
                 + "id INT AUTO_INCREMENT PRIMARY KEY, "
+                + "sku VARCHAR(100), "
                 + "vessel_name VARCHAR(100) NOT NULL, "
+                + "price DOUBLE NOT NULL CHECK (price >= 0), "
                 + "vessel_type VARCHAR(100) NOT NULL, "
-                + "color VARCHAR(100) NOT NULL, "
-                + "pattern VARCHAR(100) NOT NULL, "
                 + "material VARCHAR(100) NOT NULL, "
-                + "capacity_oz INT NOT NULL CHECK (capacity_oz > 0), "
+                + "primary_color VARCHAR(100) NOT NULL, "
+                + "primary_pattern VARCHAR(100) NOT NULL, "
+                + "capacity INT NOT NULL CHECK (capacity > 0), "
                 + "dish_washer_safe BOOLEAN NOT NULL DEFAULT FALSE"
                 + ")";
 

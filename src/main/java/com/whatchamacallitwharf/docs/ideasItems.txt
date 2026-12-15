@@ -1,0 +1,159 @@
+ShopItem (Parent)
+ ├── Wearable
+ ├── Perishable
+ ├── Tool
+ └── Container
+      ├── Box
+      ├── Bag
+      └── Vessel
+           ├── Drinkware
+           ├── Cookware
+           └── Vase
+
+
+
+Here is a structured breakdown of ideas for your Java class hierarchy, organized to ensure clean object-oriented design and logical inheritance relationships.
+
+Sibling Classes of Container
+
+Since Container represents items meant to hold things, its siblings should be other broad, top-level categories of items you would find in a shop.
+• Wearable: Items designed to be worn by a customer (e.g., clothing, jewelry).
+• Perishable: Items with an expiration date (e.g., fresh food, dairy, flowers).
+• Tool: Functional items used to perform a task (e.g., hammers, scissors, writing utensils).
+• Media: Items that contain data or entertainment (e.g., books, vinyl records, video games).
+
+Sibling Classes of Vessel
+
+Assuming Vessel represents containers specifically designed for carrying liquids or bulk materials (often with a hollow, rounded structure), its siblings should be other specific categories of containers that serve a different structural purpose.
+• Box: Rigid, usually rectangular containers designed for stacking, storage, or shipping (e.g., cardboard boxes, wooden crates).
+• Bag: Flexible, non-rigid containers made of cloth, paper, or plastic (e.g., backpacks, grocery bags).
+• FlatSurface: Shallow or open containers meant to hold items flat rather than enclosing them (e.g., trays, platters, pallets).
+• Rack: Framework containers designed to hold specific items in a grid or series of slots (e.g., spice racks, wine holders).
+
+Child Classes of Vessel
+
+Since Vessel implies liquid, hollow, or open holding structures, its children should be specific implementations of this concept found in a retail environment.
+• Drinkware: Vessels intended for human consumption (e.g., mugs, wine glasses, teacups).
+• Cookware: Vessels designed to withstand high heat for food preparation (e.g., frying pans, stockpots).
+• Vase: Decorative vessels designed to hold floral arrangements and water.
+• Planter: Vessels designed with drainage holes specifically to hold soil and live plants.
+
+Visual Hierarchy Map
+
+text
+ShopItem (Parent)
+ ├── Wearable
+ ├── Perishable
+ ├── Tool
+ └── Container
+      ├── Box
+      ├── Bag
+      └── Vessel
+           ├── Drinkware
+           ├── Cookware
+           └── Vase
+Use code with caution.
+
+💡 Practice Tip for Your Demo
+
+To make this hierarchy meaningful in your code, try adding abstract methods or unique attributes to the parent classes that force the child classes to behave differently:
+• Container could have a double volumeCapacity and a boolean isOpen.
+• Vessel could add a boolean isLiquidTight.
+• Drinkware could add a boolean isDishwasherSafe.
+Would you like help implementing the Java code structure for these classes, or do you want to brainstorm specific instance variables and methods to differentiate them?
+
+
+
+
+Java Class Hierarchy Expansion
+
+To create a realistic e-commerce or inventory practice model, your classes should reflect distinct object properties. Here is how you can expand your current ShopItem -> Container -> Vessel structure:
+                  [ShopItem]
+                  /        \
+         [Container]      [Apparel] (Sibling of Container)
+          /       \
+  [Vessel]       [Organizer] (Sibling of Vessel)
+   /     \
+[Bottle] [Bowl] (Children of Vessel)
+
+1. Sibling Classes of Container
+
+These items inherit directly from ShopItem but are not designed to hold raw liquids or loose materials like a generic container would.
+• Apparel: Represents clothing items. It requires unique properties like size, material, and genderCategory that wouldn't make sense for a storage box or bottle.
+• Electronics: Represents gadgets or appliances. It introduces fields like voltage, batteryCapacity, and warrantyPeriod.
+
+2. Sibling Classes of Vessel
+
+These classes extend Container (meaning they have a volume capacity and hold things), but they organize or enclose items differently than an open/closed fluidic vessel.
+• Organizer: Designed for segmented storage (e.g., toolboxes, jewelry cases). It adds attributes like numberOfCompartments and hasRemovableDividers.
+• ShippingEnclosure: Heavy-duty structural containers (e.g., wooden crates, cardboard shipping boxes). It tracks properties like maxWeightCapacity and burstStrength.
+
+3. Child Classes of Vessel
+
+These represent specific types of vessels with specialized functions.
+• Bottle: A narrow-necked vessel intended for liquids. It introduces properties like neckDiameter and capType (e.g., screw, flip-top).
+• Bowl: A wide, open-top vessel. It features unique properties like rimDiameter and isMicrowaveSafe.
+
+Relational Database Design: Joined Table Inheritance
+
+To map this object-oriented hierarchy into a relational database using a Joined Table strategy (also known as Class-Per-Table), every single class in your hierarchy gets its own specific table.
+Each subclass table contains only its unique attributes alongside a primary key that doubles as a foreign key referencing its immediate parent table.
+
+Database Schema Design
+
+sql
+-- Root Parent Table
+CREATE TABLE shop_item (
+    id INT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    sku VARCHAR(50) UNIQUE NOT NULL
+);
+
+-- First-Level Subclasses
+CREATE TABLE container (
+    id INT PRIMARY KEY,
+    volume_liters DECIMAL(5,2) NOT NULL,
+    material_type VARCHAR(100),
+    FOREIGN KEY (id) REFERENCES shop_item(id) ON DELETE CASCADE
+);
+
+CREATE TABLE apparel (
+    id INT PRIMARY KEY,
+    clothing_size VARCHAR(10) NOT NULL,
+    fabric VARCHAR(100),
+    FOREIGN KEY (id) REFERENCES shop_item(id) ON DELETE CASCADE
+);
+
+-- Second-Level Subclass
+CREATE TABLE vessel (
+    id INT PRIMARY KEY,
+    is_leak_proof BOOLEAN DEFAULT TRUE,
+    FOREIGN KEY (id) REFERENCES container(id) ON DELETE CASCADE
+);
+
+-- Third-Level Subclasses
+CREATE TABLE bottle (
+    id INT PRIMARY KEY,
+    neck_diameter_mm INT,
+    cap_type VARCHAR(50),
+    FOREIGN KEY (id) REFERENCES vessel(id) ON DELETE CASCADE
+);
+
+CREATE TABLE bowl (
+    id INT PRIMARY KEY,
+    rim_diameter_mm INT,
+    is_microwave_safe BOOLEAN DEFAULT TRUE,
+    FOREIGN KEY (id) REFERENCES vessel(id) ON DELETE CASCADE
+);
+Use code with caution.
+
+Trade-offs of this Design
+
+• Pros: Clean normalization. No wasted space or empty NULL columns since data is neatly compartmentalized. Adding a new sibling class only requires creating one small table rather than modifying existing ones.
+• Cons: Performance costs. Fetching a complete Bottle object requires a 4-table SQL JOIN (shop_item ➔ container ➔ vessel ➔ bottle). If your hierarchy gets too deep, querying can degrade performance.
+If you want to flesh this out further, let me know:
+• Are you using a framework like Hibernate/JPA for your Java project? (I can show you the exact @Inheritance(strategy = InheritanceType.JOINED) annotations).
+• Do you want to see an example of a Single Table strategy instead to contrast the database trade-offs?
+
+
