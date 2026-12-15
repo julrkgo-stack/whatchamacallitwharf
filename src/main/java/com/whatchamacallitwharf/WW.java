@@ -1,6 +1,10 @@
 package com.whatchamacallitwharf;
 
 import com.whatchamacallitwharf.resources.config.Database;
+
+import java.io.InputStream;
+import java.util.Properties;
+
 import com.whatchamacallitwharf.bootstrap.DataSeeder;
 
 import com.whatchamacallitwharf.dao.VesselDao;
@@ -14,7 +18,7 @@ import com.whatchamacallitwharf.exception.DataAccessException;
 public class WW {
 
     public static void main(String[] args) {
-        System.out.println("🧜‍♀️ Welcome to Whatchimicalit Wharf! 🧜‍♂️");
+        System.out.println("🧜‍♀️ Welcome to Whatchimicalit Wharf " + getProjectVersion() + "! 🧜‍♂️");
 
          if(initializeApp()) {
              openShop();
@@ -65,6 +69,24 @@ public class WW {
             System.out.println("Dearest guest, the " + e.getMessage() + ". We will need to close shop. So very sorry.");
         }        
         return isSuccess;
+    }
+
+    public static String getProjectVersion() {
+        Properties properties = new Properties();
+        String version; 
+        try (InputStream input = WW.class.getClassLoader().getResourceAsStream("version.properties")) {
+            if (input == null) {
+                return "Unknown (properties file missing)";
+            }
+            properties.load(input);
+            version = properties.getProperty("build.version");
+
+            if (version == null || version.isEmpty()) version = "Unknown Version";
+
+            return version;
+        } catch (Exception e) {
+            return "Unknown (error reading version)";
+        }
     }
 
 }

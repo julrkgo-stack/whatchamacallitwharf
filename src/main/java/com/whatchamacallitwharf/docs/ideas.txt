@@ -1,0 +1,438 @@
+In Java object-oriented design and Object-Relational Mapping (ORM) frameworks like Hibernate/JPA, 
+mapping an inheritance hierarchy to relational database tables requires choosing a strategy that balances performance, nullability, and database normalization.
+Here is how you can model your "Doodad Shop" hierarchy around your existing Vessel class, along with the standard strategies to map it to a database.
+
+1. The Class Hierarchy (Above and Below Vessel)
+
+Think about a Vessel in a shop context as a container meant to hold or store things.
+               [ ShopItem ]  (Interface or Abstract Class - Above)
+                    │
+                [ Vessel ]   (Base Class)
+           ┌────────┴────────┐
+     [ LiquidVessel ]  [ SolidVessel ]  (Specific Subclasses - Below)
+         │                   │
+     (e.g., Mug)        (e.g., Box)
+
+
+• Above Vessel: 
+-----An abstract class or interface like ShopItem or Product. 
+-----This captures properties common to everything sold in the shop (e.g., id, name, price, stockQuantity).
+• Below Vessel: 
+-----Concrete subclasses that specialize what the vessel does.
+----	• LiquidVessel: Adds attributes like maxVolumeMl or isSpillProof.
+----	• SolidVessel: Adds attributes like dimensions (Length x Width x Height) or hasLid.
+
+2. How to Map Inheritance to Relational Database Tables
+
+Relational databases do not natively support object inheritance. In Java (using JPA annotations), you map this hierarchy using one of three primary strategies:
+
+Strategy 1: Single Table Inheritance (InheritanceType.SINGLE_TABLE)
+
+-----All classes in the hierarchy share one single database table.
+-----• How it works: The table contains columns for all properties across all subclasses. 
+----------A special column called a Discriminator (e.g., vessel_type) tells Hibernate which Java class to instantiate.
+-----• Table Structure (vessels): id, name, price, vessel_type, max_volume_ml, has_lid
+-----• Pros: Very fast performance. Queries don't require JOIN operations.
+-----• Cons: Subclass-specific columns (like max_volume_ml for a Box) must allow NULL values, breaking strict database constraints.
+
+Strategy 2: Joined Table Inheritance (InheritanceType.JOINED)
+
+-----Each class in the hierarchy has its own specific table.
+-----• How it works: The parent table stores shared attributes. Subclass tables store only their unique attributes and link back to -----  the parent table via a Foreign Key that also acts as the Primary Key.
+-----• Table Structures:
+--------• vessels: id, name, price
+--------• liquid_vessels: id (FK), max_volume_ml
+--------• solid_vessels: id (FK), has_lid
+-----• Pros: Highly normalized database. Subclass columns can be enforced as NOT NULL.
+-----• Cons: Slower query performance because reading data requires SQL JOIN statements across tables.
+
+Strategy 3: Table Per Class Inheritance (InheritanceType.TABLE_PER_CLASS)
+
+-----Each concrete subclass gets a completely independent table containing all columns.
+-----• How it works: There is no shared parent table. 
+--------The liquid_vessels table and solid_vessels table both duplicate the base fields (id, name, price).
+-----• Table Structures:
+--------• liquid_vessels: id, name, price, max_volume_ml
+--------• solid_vessels: id, name, price, has_lid
+-----• Pros: Simple table structures when querying a specific type.
+-----• Cons: Polymorphic queries (e.g., "Find all shop items") require complex SQL UNION operations, 
+-------making it harder to manage global IDs.
+
+Direct Comparison
+
+
+Strategy	Tables Required	Performance	Best Used For...
+Single Table	1 table total	Fastest	Hierarchies with many shared fields and few subclass-specific properties.
+Joined Table	1 per class	Moderate (Requires JOINs)	Hierarchies where data integrity (NOT NULL constraints) is critical.
+Table Per Class	1 per concrete class	Slow for polymorphic queries	Hierarchies that rarely require querying across the entire parent group.
+
+
+
+
+------------------- specified JDBC----------------------------
+
+In a plain Java and JDBC application (without an ORM framework like Hibernate), 
+mapping an object-oriented inheritance hierarchy to a relational database requires manual design.
+
+For your Doodad Shop, if you currently have a Vessel class, here is how you can structure classes above and below it in a hierarchy, along with the strategies to map them to database tables using raw SQL.
+
+1. The Class Hierarchy Design
+
+To build a meaningful hierarchy around Vessel (which implies a container or a ship/boat doodad), you can establish a generalized superclass above it and specialized subclasses below it.
+       [ Merchandise ]  <-- Superclass (Above)
+              |
+          [ Vessel ]     <-- Your current class
+         /          \
+  [ Submarine ]   [ CargoShip ] <-- Subclasses (Below)
+• Above Vessel: Merchandise (or Product/Doodad). This abstract superclass holds attributes common to everything sold in your shop (e.g., id, name, price, sku).
+• Your class: Vessel. Inherits from Merchandise and adds vessel-specific properties (e.g., capacity, maxSpeed).
+• Below Vessel:
+	• Submarine: Adds deep-sea properties (e.g., maxDepth).
+	• CargoShip: Adds logistics properties (e.g., cargoWeightLimit).
+
+2. Relational Database Mapping Strategies
+
+Relational databases do not have a native concept of inheritance. You must choose one of three classic mapping strategies.
+
+Strategy A: Single Table Inheritance (Simplest for Plain JDBC)
+
+All classes in the hierarchy map to one single table. You use a discriminator column to determine which class to instantiate in Java.
+• Table Structure (merchandise):
+id | name | price | item_type | capacity | max_depth | cargo_limit
+---|---|---|---|---|---|---
+1 | Sub-X1 | 500.00 | SUBMARINE | 5 | 300 | NULL
+2 | Freighter-A | 1200.00 | CARGOSHIP | 50 | NULL | 10000
+• JDBC Implementation:
+	• Insert: Build a single INSERT statement. Leave fields irrelevant to the specific type as NULL.
+	• Query: Use a switch statement on the item_type column when parsing the ResultSet to instantiate the correct object.
+
+Strategy B: Joined Table Inheritance (Most Normalized)
+
+Each class gets its own table containing only its specific attributes. Tables share a common id (Primary Key + Foreign Key relationship).
+• Table Structure:
+	• merchandise: id, name, price
+	• vessel: id (FK), capacity
+	• submarine: id (FK), max_depth
+• JDBC Implementation:
+	• Insert: You must turn off auto-commit, insert into merchandise first, retrieve the generated id, and then insert the remaining fields into the corresponding child tables before committing.
+	• Query: Requires complex LEFT JOIN operations across all tables to reconstruct an object.
+
+3. Plain JDBC Implementation Example (Using Single Table)
+
+Here is a clean template showing how to write the object-mapping logic using plain JDBC without a framework.
+
+The Java Classes
+
+java
+public abstract class Merchandise {
+    private int id;
+    private String name;
+    private double price;
+    // Getters, setters, constructors
+}
+
+public class Vessel extends Merchandise {
+    private int capacity;
+    // Getters, setters, constructors
+}
+
+public class Submarine extends Vessel {
+    private int maxDepth;
+    // Getters, setters, constructors
+}
+Use code with caution.
+
+Reading data using Plain JDBC
+
+When querying the database, check the discriminator column to find out which child class to build.
+java
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class DoodadRepository {
+    private String url = "jdbc:mysql://localhost:3306/doodad_shop";
+    private String user = "root";
+    private String password = "password";
+
+    public List<Merchandise> getAllMerchandise() {
+        List<Merchandise> list = new ArrayList<>();
+        String sql = "SELECT * FROM merchandise";
+
+        try (Connection conn = DriverManager.getConnection(url, user, password);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            while (rs.next()) {
+                String type = rs.getString("item_type");
+                
+                if ("SUBMARINE".equals(type)) {
+                    Submarine sub = new Submarine();
+                    // Map Base properties
+                    sub.setId(rs.getInt("id"));
+                    sub.setName(rs.getString("name"));
+                    sub.setPrice(rs.getDouble("price"));
+                    // Map Vessel properties
+                    sub.setCapacity(rs.getInt("capacity"));
+                    // Map Submarine properties
+                    sub.setMaxDepth(rs.getInt("max_depth"));
+                    
+                    list.add(sub);
+                } 
+                // Handle other types (e.g., CARGOSHIP) with else-if statements
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+}
+Use code with caution.
+
+Writing data using Plain JDBC
+
+When saving an object, check its instance type to populate the correct fields and discriminator value.
+java
+public void saveMerchandise(Merchandise item) {
+    String sql = "INSERT INTO merchandise (name, price, item_type, capacity, max_depth) VALUES (?, ?, ?, ?, ?)";
+    
+    try (Connection conn = DriverManager.getConnection(url, user, password);
+         PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        
+        pstmt.setString(1, item.getName());
+        pstmt.setDouble(2, item.getPrice());
+        
+        if (item instanceof Submarine) {
+            Submarine sub = (Submarine) item;
+            pstmt.setString(3, "SUBMARINE");
+            pstmt.setInt(4, sub.getCapacity());
+            pstmt.setInt(5, sub.getMaxDepth());
+        } else {
+            // Handle other types or general fallback
+            pstmt.setString(3, "GENERIC");
+            pstmt.setNull(4, Types.INTEGER);
+            pstmt.setNull(5, Types.INTEGER);
+        }
+        
+        pstmt.executeUpdate();
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+}
+Use code with caution.
+To help tailor the exact SQL syntax and Java code, let me know:
+• Which inheritance mapping approach do you prefer: Single Table (fewer tables, more nulls) or Joined Table (cleaner database, complex SQL joins)?
+• What database engine are you using (MySQL, PostgreSQL, SQLite, etc.)?
+• Would you like an example showing how to extract data using the Joined Table strategy?
+
+
+
+------------------ specified joined tables ------------------------------
+
+
+In a Joined Table (Table-per-Subclass) inheritance mapping strategy using plain JDBC and H2DB, each class in your hierarchy gets its own dedicated database table. The subclass tables contain only their specific fields along with a foreign key that references the primary key of the superclass table.
+
+1. Designing the Class Hierarchy
+
+For a "doodad shop" handling a Vessel (e.g., storage containers or display units for your doodads), a logical three-tier inheritance hierarchy looks like this:
+• Above Vessel (Superclass): ShopItem or Product (captures common inventory details like ID, price, and name).
+• The Middle Class: Vessel (adds vessel-specific properties like capacity or material).
+• Below Vessel (Subclasses): DisplayVessel (adds storefront attributes like shelf location) and StorageVessel (adds warehouse coordinates or airtight status).
+java
+// Top Level
+public class ShopItem {
+    private Long id;
+    private String name;
+    private double price;
+    // Getters, setters, constructors
+}
+
+// Middle Level
+public class Vessel extends ShopItem {
+    private double capacityLiters;
+    private String material;
+    // Getters, setters, constructors
+}
+
+// Bottom Level Subclasses
+public class DisplayVessel extends Vessel {
+    private String aisleLocation;
+    // Getters, setters, constructors
+}
+
+public class StorageVessel extends Vessel {
+    private boolean airtight;
+    // Getters, setters, constructors
+}
+Use code with caution.
+
+2. Relational Database Schema (H2 Database)
+
+Because you want a joined table strategy, fields are distributed across tables. Subclass tables share the same primary key values as the superclass (id), acting simultaneously as a Primary Key and a Foreign Key.
+sql
+-- Top level table
+CREATE TABLE shop_item (
+    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    price DOUBLE NOT NULL
+);
+
+-- Middle level table (Joins to shop_item)
+CREATE TABLE vessel (
+    id BIGINT PRIMARY KEY,
+    capacity_liters DOUBLE NOT NULL,
+    material VARCHAR(100) NOT NULL,
+    FOREIGN KEY (id) REFERENCES shop_item(id) ON DELETE CASCADE
+);
+
+-- Bottom level tables (Join to vessel)
+CREATE TABLE display_vessel (
+    id BIGINT PRIMARY KEY,
+    aisle_location VARCHAR(50) NOT NULL,
+    FOREIGN KEY (id) REFERENCES vessel(id) ON DELETE CASCADE
+);
+
+CREATE TABLE storage_vessel (
+    id BIGINT PRIMARY KEY,
+    airtight BOOLEAN NOT NULL,
+    FOREIGN KEY (id) REFERENCES vessel(id) ON DELETE CASCADE
+);
+Use code with caution.
+
+3. Plain JDBC Mapping Implementations
+
+When writing to or reading from a joined strategy without an ORM framework, your JDBC operations must manage multi-table orchestration manually using database transactions.
+
+Writing Data (Inserting a DisplayVessel)
+
+To insert a leaf-node class, you must execute individual inserts starting from the topmost table down to the bottom table within a single transaction block.
+java
+public void saveDisplayVessel(DisplayVessel dv, Connection conn) throws SQLException {
+    String sqlItem = "INSERT INTO shop_item (name, price) VALUES (?, ?)";
+    String sqlVessel = "INSERT INTO vessel (id, capacity_liters, material) VALUES (?, ?, ?)";
+    String sqlDisplay = "INSERT INTO display_vessel (id, aisle_location) VALUES (?, ?)";
+
+    try {
+        conn.setAutoCommit(false); // Enable manual transaction control
+
+        // 1. Insert into shop_item and retrieve generated ID
+        Long generatedId;
+        try (PreparedStatement ps = conn.prepareStatement(sqlItem, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, dv.getName());
+            ps.setDouble(2, dv.getPrice());
+            ps.executeUpdate();
+            
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    generatedId = rs.getLong(1);
+                    dv.setId(generatedId); // Sync ID back to object
+                } else {
+                    throw new SQLException("Failed to retrieve generated ID.");
+                }
+            }
+        }
+
+        // 2. Insert into vessel table using the same ID
+        try (PreparedStatement ps = conn.prepareStatement(sqlVessel)) {
+            ps.setLong(1, generatedId);
+            ps.setDouble(2, dv.getCapacityLiters());
+            ps.setString(3, dv.getMaterial());
+            ps.executeUpdate();
+        }
+
+        // 3. Insert into display_vessel table
+        try (PreparedStatement ps = conn.prepareStatement(sqlDisplay)) {
+            ps.setLong(1, generatedId);
+            ps.setString(2, dv.getAisleLocation());
+            ps.executeUpdate();
+        }
+
+        conn.commit(); // Commit transaction if all succeeded
+    } catch (SQLException e) {
+        conn.rollback(); // Rollback if any insert fails
+        throw e;
+    } finally {
+        conn.setAutoCommit(true);
+    }
+}
+Use code with caution.
+
+Reading Data (Polymorphic Queries via LEFT JOIN)
+
+To fetch data polymorphically, you write a LEFT JOIN query extending across all structural tables. You can determine the exact subclass instantiation by checking which leaf table yields a non-null ID.
+java
+public List<ShopItem> findAllItems(Connection conn) throws SQLException {
+    List<ShopItem> items = new ArrayList<>();
+    String sql = "SELECT s.id, s.name, s.price, " +
+                 "       v.capacity_liters, v.material, " +
+                 "       d.aisle_location, " +
+                 "       st.airtight " +
+                 "FROM shop_item s " +
+                 "LEFT JOIN vessel v ON s.id = v.id " +
+                 "LEFT JOIN display_vessel d ON v.id = d.id " +
+                 "LEFT JOIN storage_vessel st ON v.id = st.id";
+
+    try (PreparedStatement ps = conn.prepareStatement(sql);
+         ResultSet rs = ps.executeQuery()) {
+        
+        while (rs.next()) {
+            Long id = rs.getLong("id");
+            String name = rs.getString("name");
+            double price = rs.getDouble("price");
+            
+            // Check if it's a Vessel (capacity_liters will be non-null/present)
+            rs.getDouble("capacity_liters"); 
+            boolean isVessel = !rs.wasNull();
+
+            if (isVessel) {
+                double capacity = rs.getDouble("capacity_liters");
+                String material = rs.getString("material");
+
+                // Check specific leaf subclass tables
+                String aisle = rs.getString("aisle_location");
+                if (aisle != null) {
+                    DisplayVessel dv = new DisplayVessel();
+                    populateShopItem(dv, id, name, price);
+                    populateVessel(dv, capacity, material);
+                    dv.setAisleLocation(aisle);
+                    items.add(dv);
+                } else {
+                    boolean airtight = rs.getBoolean("airtight");
+                    if (!rs.wasNull()) {
+                        StorageVessel sv = new StorageVessel();
+                        populateShopItem(sv, id, name, price);
+                        populateVessel(sv, capacity, material);
+                        sv.setAirtight(airtight);
+                        items.add(sv);
+                    } else {
+                        // Base Vessel instance fallback
+                        Vessel v = new Vessel();
+                        populateShopItem(v, id, name, price);
+                        populateVessel(v, capacity, material);
+                        items.add(v);
+                    }
+                }
+            } else {
+                // Regular generic shop item
+                ShopItem si = new ShopItem();
+                populateShopItem(si, id, name, price);
+                items.add(si);
+            }
+        }
+    }
+    return items;
+}
+
+private void populateShopItem(ShopItem item, Long id, String name, double price) {
+    item.setId(id);
+    item.setName(name);
+    item.setPrice(price);
+}
+
+private void populateVessel(Vessel vessel, double capacity, String material) {
+    vessel.setCapacityLiters(capacity);
+    vessel.setMaterial(material);
+}
+Use code with caution.
+Would you like to see how to handle an UPDATE or a DELETE operation across this hierarchy using plain JDBC, or should we set up a quick H2 connection utility class to test these queries?
+

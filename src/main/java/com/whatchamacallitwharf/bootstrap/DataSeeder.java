@@ -12,12 +12,11 @@ public class DataSeeder {
         this.vesselService = vesselService;
     }
 
-    // Seeder mutates one vessel instance for demo-only data setup.
     public void seedDatabase() {
 
-        Vessel seedVesselOne = new Vessel("Flowerplunk", "vase", "red", "smooth", "glass", 14, false);  //id hard coded for now, under construction
-        Vessel seedVesselTwo = new Vessel("Rustico", "gourd", "brown", "wood grain", "gourd", 6, false);  //id hard coded for now, under construction
-        Vessel seedVesselThree = new Vessel("Sal", "salt shaker", "none", "smooth", "glass", 14, false);  //id hard coded for now, under construction
+        Vessel seedVesselOne = new Vessel("vs34", "Flowerplunk", 33.33, "vase", "glass", "red", "smooth", 14, false);  
+        Vessel seedVesselTwo = new Vessel(null, "Rustico", 15.00, "gourd", "wood", "brown", "wood grain", 6, false);  
+        Vessel seedVesselThree = new Vessel("ss3345345", "Sal", 5.00, "salt shaker", "glass", "none", "smooth", 14, false);  
 
         vesselService.addVessel(seedVesselOne);
         vesselService.addVessel(seedVesselTwo);

@@ -25,7 +25,7 @@ public class VesselServiceSelfTestRunner {
         VesselDao fakeDao = new FakeVesselDao();
         VesselService service = new VesselService(fakeDao);
 
-        Vessel invalid = new Vessel("", "Mug", "Blue", "None", "Ceramic", 12, true);
+        Vessel invalid = new Vessel("mg00", "", 5.00, "Mug",  "Ceramic", "Blue", "Polkadot", 12, true);
 
         try {
             service.addVessel(invalid);
@@ -41,7 +41,7 @@ public class VesselServiceSelfTestRunner {
         VesselDao fakeDao = new FakeVesselDao();
         VesselService service = new VesselService(fakeDao);
 
-        Vessel invalid = new Vessel("Not A Vessel", "Mug", "Blue", "None", "Ceramic", 0, true);
+        Vessel invalid = new Vessel("zo00", "Not A Vessel", 6.00, "Mug", "feathers", "Green", "stripes", 0, true);
 
         try {
             service.addVessel(invalid);
@@ -57,7 +57,7 @@ public class VesselServiceSelfTestRunner {
         FakeVesselDao fakeDao = new FakeVesselDao();
         VesselService service = new VesselService(fakeDao);
 
-        Vessel valid = new Vessel("Camp Cup", "Mug", "Blue", "Plain", "Steel", 12, true);
+        Vessel valid = new Vessel("cc34", "Camp Cup", 7.77, "Mug", "Steel", "Blue", "plain", 12, true);
         service.addVessel(valid);
 
         if (fakeDao.addCalls != 1) {
